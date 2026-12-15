@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08141c">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>La Misión — Expediente 001 · El archivo perdido</title>
+<style>
+*{box-sizing:border-box}html,body,canvas,main{margin:0;width:100%;height:100%;overflow:hidden;background:#08141c;color:#f4eddd}
+body{font:1rem/1.5 "Segoe UI",sans-serif}canvas{display:block;outline:0}
+main{position:fixed;inset:0;display:grid;align-content:center;padding:7vw;background:radial-gradient(ellipse at 86% 12%,#27434c 0,transparent 67%),linear-gradient(115deg,#05121b,#0c222e)}
+[hidden]{display:none}section{width:min(90%,42rem)}.k{font-size:.93rem;letter-spacing:.3em;color:#efbf7b}
+.k:before{display:block;content:"";width:4rem;height:3px;background:#efbf7b;margin-bottom:1.5rem}
+h1{font:normal clamp(2.6rem,7vw,6.5rem)/1 Georgia,serif;margin:1.5rem 0 .7rem}
+h2{font:normal clamp(1.6rem,3.4vw,2.4rem) Georgia,serif;margin:0 0 3rem}
+progress{width:100%;height:.32rem;border:0;background:#42565b;appearance:none}
+progress::-webkit-progress-bar{background:#42565b}progress::-webkit-progress-value{background:#efbf7b}
+progress::-moz-progress-bar{background:#efbf7b}p{color:#c8d8d8}button{background:#efbf7b;border:0;border-radius:.2rem;font:inherit;padding:.65rem 2rem;color:#0a1823;cursor:pointer}
+footer{position:fixed;inset:auto 7vw 4vh;color:#b2c6c9;font-size:.92rem}a{color:inherit;margin-left:1.5rem}
+@media(max-height:440px){footer{display:none}h2{margin-bottom:.8rem}.k:before{display:none}}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" aria-label="La Misión, juego de investigación en primera persona">Se requiere WebGL 2.0.</canvas>
+<div id="raton" hidden style="pointer-events:none;position:fixed;bottom:4%;left:50%;transform:translateX(-50%);background:#08141cee;color:#efbf7b;padding:.6rem 1rem">Arrastrá con el botón izquierdo para mirar.</div>
+<main id="carga">
+<section>
+<div class="k">EXPEDIENTE　/　001</div>
+<h1>LA MISIÓN</h1><h2>El archivo perdido</h2>
+<progress id="barra" max="100" value="0" aria-label="Carga del juego"></progress>
+<p role="status" id="estado">Preparando la sala…</p>
+<button id="volver" hidden>Volver a abrir</button>
+</section>
+<footer>Juego de ficción para teclado y mouse · El progreso se guarda en este navegador. <a href="LICENCIAS.txt" target="_blank" rel="noopener">Licencias</a></footer>
+</main>
+<script src="index.js"></script>
+<script>
+'use strict';
+const config={"args": ["--rendering-method", "gl_compatibility"], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 33024088, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4}, datos={"index.wasm": {"sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0", "bytes": 9536195, "partes": ["ffe2ffcc6243074e96c8.bin", "24293bbb54b871f9d3f7.bin", "971515c1180a224dae51.bin"]}, "index.pck": {"sha256": "a1b67810297ab34f764f6ad799f2735b8439a41d8f40250e64eef7fb633c88da", "bytes": 32575022, "partes": ["8daee23f8c6060217cea.bin", "0fbf5932deb22e411e05.bin", "dac51483cd33460bd40f.bin", "a8d86ee4b28073974a8f.bin", "f4d697a0a9d7ebe3652a.bin", "009d70c2bbf46854d092.bin", "d88e49f5989fd59bba49.bin", "76c2f73e4c3df4101e5f.bin"]}};
+const carga=document.getElementById('carga'), estado=document.getElementById('estado');
+const barra=document.getElementById('barra'), canvas=document.getElementById('canvas');
+const volver=document.getElementById('volver');
+volver.onclick=()=>location.reload();
+function terminar(texto){
+  carga.hidden=false; barra.hidden=true; volver.hidden=false; estado.textContent=texto;
+}
+function fallo(error){
+  console.error(error);
+  terminar('No se pudo iniciar el juego. Revisá la conexión y la aceleración gráfica del navegador.');
+}
+const total=Object.values(datos).reduce((a,b)=>a+b.bytes,0);
+let recibido=0, terminado=false;
+async function parte(nombre){
+  const respuesta=await fetch(nombre,{credentials:'omit'});
+  if(!respuesta.ok) throw Error('Falta '+nombre);
+  const buffer=await respuesta.arrayBuffer();
+  recibido+=buffer.byteLength;
+  barra.value=Math.min(94,94*recibido/total);
+  estado.textContent=recibido>=total?'Preparando la escena 3D…':'Cargando el juego　·　'+Math.round(100*recibido/total)+' %';
+  return buffer;
+}
+globalThis.cargarRecursoLM=async function(archivo){
+  const info=datos[archivo];
+  if(!info)throw Error('Recurso fuera del paquete');
+  const partes=await Promise.all(info.partes.map(parte));
+  const flujo=new Blob(partes).stream().pipeThrough(new DecompressionStream('gzip'));
+  const contenido=await new Response(flujo).arrayBuffer();
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',contenido));
+  if(Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('')!==info.sha256) throw Error('Paquete incompleto');
+  return new Response(contenido,{headers:{'Content-Length':contenido.byteLength,'Content-Type':archivo.endsWith('.wasm')?'application/wasm':'application/octet-stream'}});
+};
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+globalThis.capturarLM=()=>{
+  const aviso=document.getElementById('raton');
+  const arrastrar=()=>{aviso.hidden=false;setTimeout(()=>aviso.hidden=true,4200)};
+  try{
+    if(!canvas.requestPointerLock)return arrastrar();
+    canvas.requestPointerLock()?.catch(arrastrar);
+  }catch{arrastrar()}
+};
+canvas.addEventListener('webglcontextlost',()=>terminar('Se interrumpió la aceleración gráfica. Podés volver a abrir el juego.'));
+window.addEventListener('unhandledrejection',e=>{if(!carga.hidden && !terminado)fallo(e.reason)});
+async function iniciar(){
+  if(typeof Engine==='undefined') throw Error('Falta el motor');
+  if(!window.isSecureContext || !window.DecompressionStream || Engine.getMissingFeatures({threads:false}).length){
+    terminar('Usá un navegador actualizado con WebAssembly y WebGL 2, desde HTTPS o localhost.');return;
+  }
+  const motor=new Engine({...config,canvas,onExit:()=>{
+    terminado=true;terminar('Terminaste la sesión. Podés cerrar esta pestaña o volver a abrir el juego.');
+  }});
+  await motor.startGame();
+  if(terminado)return;
+  barra.value=100;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{carga.hidden=true;canvas.focus()}));
+}
+iniciar().catch(fallo);
+</script>
+</body>
+</html>
