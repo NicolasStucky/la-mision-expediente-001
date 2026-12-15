@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#08141c">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:,">
-<title>La Misión — Expediente 001 · El archivo perdido</title>
+<title>La Misión — Recorrido Interactivo</title>
 <style>
 *{box-sizing:border-box}html,body,canvas,main{margin:0;width:100%;height:100%;overflow:hidden;background:#08141c;color:#f4eddd}
 body{font:1rem/1.5 "Segoe UI",sans-serif}canvas{display:block;outline:0}
@@ -23,22 +23,22 @@ footer{position:fixed;inset:auto 7vw 4vh;color:#b2c6c9;font-size:.92rem}a{color:
 </style>
 </head>
 <body>
-<canvas id="canvas" tabindex="0" aria-label="La Misión, juego de investigación en primera persona">Se requiere WebGL 2.0.</canvas>
+<canvas id="canvas" tabindex="0" aria-label="La Misión, visita libre en primera persona">Se requiere WebGL 2.0.</canvas>
 <div id="raton" hidden style="pointer-events:none;position:fixed;bottom:4%;left:50%;transform:translateX(-50%);background:#08141cee;color:#efbf7b;padding:.6rem 1rem">Arrastrá con el botón izquierdo para mirar.</div>
 <main id="carga">
 <section>
-<div class="k">EXPEDIENTE　/　001</div>
-<h1>LA MISIÓN</h1><h2>El archivo perdido</h2>
+<div class="k">CALLE CASEROS</div>
+<h1>LA MISIÓN</h1><h2>Recorrido Interactivo</h2>
 <progress id="barra" max="100" value="0" aria-label="Carga del juego"></progress>
 <p role="status" id="estado">Preparando la sala…</p>
 <button id="volver" hidden>Volver a abrir</button>
 </section>
-<footer>Juego de ficción para teclado y mouse · El progreso se guarda en este navegador. <a href="LICENCIAS.txt" target="_blank" rel="noopener">Licencias</a></footer>
+<footer>Usá teclado y mouse · Tu recorrido se guarda en este navegador. <a href="LICENCIAS.txt" target="_blank" rel="noopener">Licencias</a></footer>
 </main>
 <script src="index.js?v=24e1eafaeb4c49c0"></script>
 <script>
 'use strict';
-const config={"args": ["--rendering-method", "gl_compatibility"], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 33024632, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4}, datos={"index.wasm": {"sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0", "bytes": 9536195, "partes": ["ffe2ffcc6243074e96c8.bin", "24293bbb54b871f9d3f7.bin", "971515c1180a224dae51.bin"]}, "index.pck": {"sha256": "792f59b3fbea1f304aa690cfb339b436b33360ff495f0cd1486628b36ed1abe5", "bytes": 32575629, "partes": ["7ff87a36dfb80a16e2b9.bin", "0fbf5932deb22e411e05.bin", "dac51483cd33460bd40f.bin", "a8d86ee4b28073974a8f.bin", "f4d697a0a9d7ebe3652a.bin", "009d70c2bbf46854d092.bin", "d88e49f5989fd59bba49.bin", "53031f751ecfd392c5ca.bin"]}};
+const config={"args": ["--rendering-method", "gl_compatibility"], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 31414084, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4}, datos={"index.wasm": {"sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0", "bytes": 9536195, "partes": ["ffe2ffcc6243074e96c8.bin", "24293bbb54b871f9d3f7.bin", "971515c1180a224dae51.bin"]}, "index.pck": {"sha256": "415cc71f78e5fd75b3fe523fd355c97925192ad90ce3f5f35773bd85ca81d11b", "bytes": 30986772, "partes": ["bc5c76d41e9f98383058.bin", "416d7163aa184a2270b8.bin", "a3f8fa32649c5c97cc17.bin", "955ff67428b070c4e37a.bin", "e0ef3788fdc0a18a54ac.bin", "4286ed9d23b482bd1549.bin", "e7a6b6fd29b6df5b0b4c.bin", "10381823f99105dd44bd.bin"]}};
 const carga=document.getElementById('carga'), estado=document.getElementById('estado');
 const barra=document.getElementById('barra'), canvas=document.getElementById('canvas');
 const volver=document.getElementById('volver');
@@ -96,7 +96,7 @@ async function iniciar(){
   requestAnimationFrame(()=>requestAnimationFrame(()=>{carga.hidden=true;canvas.focus()}));
 }
 // Tras la última escritura se descarga la página completa, incluido WebAssembly.
-// La vista de cierre no vuelve a cargar el motor 3D ni el paquete del caso.
+// La vista de cierre no vuelve a cargar el motor 3D ni el paquete de visita.
 globalThis.finLM=()=>location.replace(location.pathname+'?fin');
 if(new URLSearchParams(location.search).has('fin')){
   history.replaceState(null,'',location.pathname);
