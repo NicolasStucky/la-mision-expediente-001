@@ -2045,3 +2045,6 @@ appreciated but is not required.
 misrepresented as being the original software.
 3. This notice may not be removed or altered from any source distribution.
 
+
+Portada web · El caos de JVNS
+Ilustración creada para La Misión con la herramienta de generación de imágenes de ChatGPT. Personajes ficticios.

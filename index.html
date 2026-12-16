@@ -3,37 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#08141c">
+<meta name="theme-color" content="#100f32">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:,">
 <title>La Misión — Recorrido Interactivo</title>
 <style>
-*{box-sizing:border-box}html,body,canvas,main{margin:0;width:100%;height:100%;overflow:hidden;background:#08141c;color:#f4eddd}
-body{font:1rem/1.5 "Segoe UI",sans-serif}canvas{display:block;outline:0}
-main{position:fixed;inset:0;display:grid;align-content:center;padding:7vw;background:radial-gradient(ellipse at 86% 12%,#27434c 0,transparent 67%),linear-gradient(115deg,#05121b,#0c222e)}
-[hidden]{display:none}section{width:min(90%,42rem)}.k{font-size:.93rem;letter-spacing:.3em;color:#efbf7b}
-.k:before{display:block;content:"";width:4rem;height:3px;background:#efbf7b;margin-bottom:1.5rem}
-h1{font:normal clamp(2.6rem,7vw,6.5rem)/1 Georgia,serif;margin:1.5rem 0 .7rem}
-h2{font:normal clamp(1.6rem,3.4vw,2.4rem) Georgia,serif;margin:0 0 3rem}
-progress{width:100%;height:.32rem;border:0;background:#42565b;appearance:none}
-progress::-webkit-progress-bar{background:#42565b}progress::-webkit-progress-value{background:#efbf7b}
-progress::-moz-progress-bar{background:#efbf7b}p{color:#c8d8d8}button{background:#efbf7b;border:0;border-radius:.2rem;font:inherit;padding:.65rem 2rem;color:#0a1823;cursor:pointer}
-footer{position:fixed;inset:auto 7vw 4vh;color:#b2c6c9;font-size:.92rem}a{color:inherit;margin-left:1.5rem}
-@media(max-height:440px){footer{display:none}h2{margin-bottom:.8rem}.k:before{display:none}}
+*{box-sizing:border-box}
+html,body,canvas,main{margin:0;width:100%;height:100%;overflow:hidden;background:#100f32;color:#fff}
+body{font:1rem/1.4 "Segoe UI",sans-serif}
+canvas{display:block;outline:0}
+[hidden]{display:none!important}
+main{position:fixed;inset:0;isolation:isolate;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;
+  background:radial-gradient(ellipse at top,#583bbd,#13133a 72%)}
+#arte{position:absolute;width:min(100vw,210vh);height:min(50vw,100vh);top:max(0px,44vh - 25vw);
+  object-fit:cover;object-position:top center;z-index:-2;pointer-events:none}
+main:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(0deg,#080925 0%,#0a0a32ee 6%,#0d0e3bb0 13%,transparent 26%)}
+@media(min-aspect-ratio:21/10){
+  main:before{content:"";position:absolute;z-index:-3;inset:-5%;background:center/cover url("jvns-2c4f53c228fab6ae.webp");filter:blur(24px) brightness(.53)}
+  #arte{mask-image:linear-gradient(90deg,transparent,black 4%,black 96%,transparent)}
+}
+@media(max-aspect-ratio:7/4){
+  main:before{content:"";position:absolute;z-index:-3;inset:0;
+    background:radial-gradient(circle,#c9c8ff22 1px,transparent 1.5px) 0 0/9px 9px,
+      repeating-conic-gradient(from 2deg at 50% 48%,transparent 0 6deg,#aba0ff19 6.5deg 9deg),
+      radial-gradient(ellipse at 50% 35%,#3eafff,#512da0 53%,#19123f 85%)}
+  #arte{mask-image:linear-gradient(transparent,black 1.3%,black 87%,transparent)}
+}
+h1{margin:auto;text-align:center;font:900 italic clamp(36px,10vw,112px)/1 "Segoe UI",sans-serif;color:#ffcf21;text-shadow:0 5px #421e83}
+section{width:min(80vw,74vh,760px);margin-bottom:max(2.8vh,14px);text-align:center}
+#avance{--p:0%;display:flex;align-items:center;gap:clamp(1rem,2.6vh,2rem)}
+.riel{flex:1;position:relative;padding:3px;background:#191549;border-radius:2rem;border:2px solid #fff;
+  box-shadow:0 0 0 3px #151148,0 4px 0 3px #371479,0 6px 10px 2px #0806208c}
+progress{display:block;width:100%;height:clamp(10px,1.7vh,19px);border:0;appearance:none;background:none;border-radius:2rem;overflow:hidden;
+  --relleno:linear-gradient(#fff7 0 35%,transparent 36% 80%,#e75e0b80 81%),repeating-linear-gradient(115deg,#ffdb21 0 17px,#ffad10 17px 26px)}
+progress::-webkit-progress-bar{background:none}
+progress::-webkit-progress-value{background:var(--relleno);border-radius:2rem}
+progress::-moz-progress-bar{background:var(--relleno);border-radius:2rem}
+.papa{position:absolute;top:50%;left:var(--p);width:clamp(43px,7.4vh,76px);transform:translate(-50%,-59%);pointer-events:none}
+.papa svg{display:block;filter:drop-shadow(0 2px 1px #161040);animation:salto .58s ease-in-out infinite alternate}
+@keyframes salto{from{transform:translateY(1px) rotate(-9deg)}to{transform:translateY(-4px) rotate(8deg)}}
+@media(prefers-reduced-motion:reduce){.papa svg{animation:none}}
+#numero{font:italic 1000 clamp(21px,3.4vh,36px)/1 "Arial Black","Segoe UI",sans-serif;
+  color:#ffde32;text-align:right;min-width:3.35em;text-shadow:0 3px #38135c,0 0 6px #10062d}
+#estado{margin:clamp(12px,2vh,22px) 0 0;font-size:clamp(16px,2.3vh,24px);font-weight:700;line-height:1.25;
+  text-shadow:0 2px 4px #07042e,0 0 8px #07042e}
+footer{position:absolute;left:2vw;right:2vw;bottom:2.5vh;display:flex;justify-content:space-between;
+  font-size:clamp(12px,1.45vh,16px);color:#eeeaff;pointer-events:none;text-shadow:0 1px 4px #09061b}
+a{color:inherit;pointer-events:auto;text-underline-offset:3px;padding:4px}
+button{margin-top:1rem;border:none;border-radius:24px;background:#ffdc30;color:#181543;font:900 1.05rem "Segoe UI",sans-serif;
+  box-shadow:0 4px #f29214,0 9px #28195c;padding:.7rem 2rem;cursor:pointer}
+button:hover{background:#ffec85}
+main.fin:after{background:linear-gradient(0deg,#090922 3%,#09092bd9 18%,transparent 41%)}
+main.fin section{width:min(90vw,730px);margin-bottom:max(5.5vh,30px)}
+@media(max-aspect-ratio:8/5),(max-width:1100px){
+  footer span{display:none}footer{justify-content:flex-end;bottom:1vh}
+}
+@media(max-width:600px),(max-height:480px){
+  footer{position:static;margin:0 auto 5px}
+  section{margin-bottom:6px;width:82vw}
+  .riel{padding:2px}#estado{font-size:15px}
+  main:after{background:linear-gradient(0deg,#080925 0%,#10113ee6 12%,transparent 38%)}
+  main.fin section{margin-bottom:12px}
+}
+@media(max-aspect-ratio:1/1){
+  main:after{background:linear-gradient(0deg,#09092bf2 4%,transparent 45%)}
+  section{position:absolute;bottom:clamp(54px,39vh - 25vw,30vh);margin:0}
+  footer{position:absolute;justify-content:center;bottom:2vh;align-items:center;gap:6px}
+  footer span{display:block}
+  main.fin section{margin:0;bottom:8vh}
+}
+@media(max-height:480px) and (orientation:landscape){
+  section{width:62vw;margin-bottom:3vh}footer{position:absolute;right:10px}
+  #estado{margin-top:7px}
+  main.fin section{margin-bottom:7px}button{margin-top:6px;padding:.45rem 1.6rem}
+}
 </style>
 </head>
 <body>
 <canvas id="canvas" tabindex="0" aria-label="La Misión, visita libre en primera persona">Se requiere WebGL 2.0.</canvas>
 <div id="raton" hidden style="pointer-events:none;position:fixed;bottom:4%;left:50%;transform:translateX(-50%);background:#08141cee;color:#efbf7b;padding:.6rem 1rem">Arrastrá con el botón izquierdo para mirar.</div>
 <main id="carga">
+<img id="arte" src="jvns-2c4f53c228fab6ae.webp" width="1774" height="887" alt="La Misión. Seis amigos entre una papa caliente, un mate que vuela y una guitarra frente a la iglesia." fetchpriority="high" onerror="this.hidden=true;document.querySelector('main h1').hidden=false">
+<h1 hidden>LA MISIÓN</h1>
 <section>
-<div class="k">CALLE CASEROS</div>
-<h1>LA MISIÓN</h1><h2>Recorrido Interactivo</h2>
-<progress id="barra" max="100" value="0" aria-label="Carga del juego"></progress>
-<p role="status" id="estado">Preparando la sala…</p>
+<div id="avance">
+  <div class="riel">
+    <progress id="barra" max="100" value="0" aria-label="Carga del juego"></progress>
+    <span class="papa" aria-hidden="true">
+      <svg viewBox="0 0 72 76" fill="none" stroke="#24133f" stroke-width="3.2" stroke-linejoin="round">
+        <path fill="#ff5825" stroke="#fff" d="M15 47Q1 36 8 18L18 26Q17 12 30 4Q28 18 44 25L48 11Q65 24 56 44Z"/>
+        <path fill="#ffe43d" stroke="none" d="M14 32L24 37L28 17L42 34L53 26L50 44L22 45Z"/>
+        <path fill="#d97627" stroke="#fff" stroke-width="7" d="M13 44C20 29 41 19 53 28S70 61 51 68C24 79 3 64 13 44Z"/>
+        <path fill="#d97627" d="M13 44C20 29 41 19 53 28S70 61 51 68C24 79 3 64 13 44Z"/>
+        <path fill="#ffbc4b" stroke="none" d="M14 47C19 34 41 20 53 31S49 58 29 62Q8 63 14 47"/>
+        <path stroke="#ffedaa" stroke-width="4" stroke-linecap="round" d="M22 40Q27 34 34 32"/>
+        <g transform="rotate(-11 40 46)">
+          <g fill="#fff" stroke-width="2.3"><ellipse cx="34" cy="44" rx="7" ry="8.5"/><ellipse cx="48" cy="43" rx="7" ry="9"/></g>
+          <g fill="#23173b" stroke="none"><circle cx="36" cy="45" r="3.5"/><circle cx="50" cy="44" r="3.5"/>
+          <path d="M34 57Q43 46 51 57Q52 65 43 65Q33 65 34 57"/></g>
+          <path fill="#ff687a" stroke="none" d="M37 60Q42 55 48 60Q44 66 37 60"/>
+        </g>
+        <path stroke="#a85a1d" stroke-linecap="round" d="M19 50h1m5 7h.5m1 6h1m25-30h.5"/>
+      </svg>
+    </span>
+  </div>
+  <span id="numero" aria-hidden="true">0%</span>
+</div>
+<p role="status" id="estado">Contando las 182 sillas…</p>
 <button id="volver" hidden>Volver a abrir</button>
 </section>
-<footer>Usá teclado y mouse · Tu recorrido se guarda en este navegador. <a href="LICENCIAS.txt" target="_blank" rel="noopener">Licencias</a></footer>
+<footer><span>Teclado y mouse · Guardado local</span><a href="LICENCIAS.txt" target="_blank" rel="noopener">Licencias</a></footer>
 </main>
 <script src="index.js?v=24e1eafaeb4c49c0"></script>
 <script>
@@ -66,9 +146,24 @@ const config={"args": ["--rendering-method", "gl_compatibility"], "canvasResizeP
 const carga=document.getElementById('carga'), estado=document.getElementById('estado');
 const barra=document.getElementById('barra'), canvas=document.getElementById('canvas');
 const volver=document.getElementById('volver');
+const avance=document.getElementById('avance'), numero=document.getElementById('numero');
+const frases=['Contando las 182 sillas…','Calentando el agua para el mate…','Afinando las guitarras…','Probando, probando… ¿se escucha?','Esperando al que siempre llega tarde…'];
+let frase=0;
+const cartel=setInterval(()=>{
+  frase=(frase+1)%frases.length;
+  estado.textContent=frases[frase];
+},3200);
+function progreso(valor){
+  const porcentaje=Math.floor(valor);
+  barra.value=porcentaje;
+  avance.style.setProperty('--p',porcentaje+'%');
+  numero.textContent=porcentaje+'%';
+}
 volver.onclick=()=>location.reload();
 function terminar(texto){
-  carga.hidden=false; barra.hidden=true; volver.hidden=false; estado.textContent=texto;
+  clearInterval(cartel);
+  carga.hidden=false; carga.classList.add('fin'); avance.hidden=true;
+  volver.hidden=false; estado.textContent=texto;
 }
 function fallo(error){
   console.error(error);
@@ -81,8 +176,7 @@ async function parte(nombre){
   if(!respuesta.ok) throw Error('Falta '+nombre);
   const buffer=await respuesta.arrayBuffer();
   recibido+=buffer.byteLength;
-  barra.value=Math.min(80,80*recibido/total);
-  estado.textContent=recibido>=total?'Preparando la escena 3D…':'Cargando el juego　·　'+Math.round(100*recibido/total)+' %';
+  progreso(80*recibido/total);
   return buffer;
 }
 globalThis.cargarRecursoLM=async function(archivo){
@@ -114,8 +208,11 @@ async function iniciar(){
   const preparada=new Promise(resolve=>{
     globalThis.preparacionLM={
       paso(zona,i,n){
-        estado.textContent='Preparando '+zona+'…';
-        barra.value=82+17*(i+1)/n;
+        if(i===0){
+          clearInterval(cartel);
+          estado.textContent='¡Ya casi estamos!';
+        }
+        progreso(82+17*(i+1)/n);
       },
       lista:resolve
     };
@@ -125,8 +222,9 @@ async function iniciar(){
   }});
   await motor.startGame();
   await preparada;
-  if(terminado)return;
-  barra.value=100;
+  if(terminado || !volver.hidden)return;
+  clearInterval(cartel);
+  progreso(100);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{carga.hidden=true;canvas.focus()}));
 }
 // Tras la última escritura se descarga la página completa, incluido WebAssembly.
