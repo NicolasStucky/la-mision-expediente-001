@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#100f32">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:,">
-<title>La Misión — Recorrido Interactivo</title>
+<title>La Misión — THE GAME</title>
 <style>
 *{box-sizing:border-box}
 html,body,canvas,main{margin:0;width:100%;height:100%;overflow:hidden;background:#100f32;color:#fff}
@@ -20,7 +20,7 @@ main{position:fixed;inset:0;isolation:isolate;display:flex;align-items:center;ju
 main:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   background:linear-gradient(0deg,#080925 0%,#0a0a32ee 6%,#0d0e3bb0 13%,transparent 26%)}
 @media(min-aspect-ratio:21/10){
-  main:before{content:"";position:absolute;z-index:-3;inset:-5%;background:center/cover url("jvns-8d1e7806b2a9e3b8.webp");filter:blur(24px) brightness(.53)}
+  main:before{content:"";position:absolute;z-index:-3;inset:-5%;background:center/cover url("jvns-dd7f60baaf836af8.webp");filter:blur(24px) brightness(.53)}
   #arte{mask-image:linear-gradient(90deg,transparent,black 4%,black 96%,transparent)}
 }
 @media(max-aspect-ratio:7/4){
@@ -50,7 +50,6 @@ progress::-moz-progress-bar{background:var(--relleno);border-radius:2rem}
   text-shadow:0 2px 4px #07042e,0 0 8px #07042e}
 footer{position:absolute;left:2vw;right:2vw;bottom:2.5vh;display:flex;justify-content:space-between;
   font-size:clamp(12px,1.45vh,16px);color:#eeeaff;pointer-events:none;text-shadow:0 1px 4px #09061b}
-a{color:inherit;pointer-events:auto;text-underline-offset:3px;padding:4px}
 button{margin-top:1rem;border:none;border-radius:24px;background:#ffdc30;color:#181543;font:900 1.05rem "Segoe UI",sans-serif;
   box-shadow:0 4px #f29214,0 9px #28195c;padding:.7rem 2rem;cursor:pointer}
 button:hover{background:#ffec85}
@@ -84,7 +83,7 @@ main.fin section{width:min(90vw,730px);margin-bottom:max(5.5vh,30px)}
 <canvas id="canvas" tabindex="0" aria-label="La Misión, visita libre en primera persona">Se requiere WebGL 2.0.</canvas>
 <div id="raton" hidden style="pointer-events:none;position:fixed;bottom:4%;left:50%;transform:translateX(-50%);background:#08141cee;color:#efbf7b;padding:.6rem 1rem">Arrastrá con el botón izquierdo para mirar.</div>
 <main id="carga">
-<img id="arte" src="jvns-8d1e7806b2a9e3b8.webp" width="1774" height="887" alt="La Misión. Seis amigos entre una papa caliente, un mate que vuela y una guitarra frente a la iglesia." fetchpriority="high" onerror="this.hidden=true;document.querySelector('main h1').hidden=false">
+<img id="arte" src="jvns-dd7f60baaf836af8.webp" width="1774" height="887" alt="La Misión. Seis amigos entre una papa caliente, un mate que vuela y una guitarra frente a la iglesia." fetchpriority="high" onerror="this.hidden=true;document.querySelector('main h1').hidden=false">
 <h1 hidden>LA MISIÓN</h1>
 <section>
 <div id="avance">
@@ -113,7 +112,7 @@ main.fin section{width:min(90vw,730px);margin-bottom:max(5.5vh,30px)}
 <p role="status" id="estado">Contando las 182 sillas…</p>
 <button id="volver" hidden>Volver a abrir</button>
 </section>
-<footer><span>Teclado y mouse · Guardado local</span><a href="LICENCIAS.txt" target="_blank" rel="noopener">Licencias</a></footer>
+<footer><span>Teclado y mouse · Guardado local</span></footer>
 </main>
 <script src="index.js?v=24e1eafaeb4c49c0"></script>
 <script>
@@ -142,7 +141,7 @@ globalThis.vozLM=(()=>{
     }
   };
 })();
-const config={"args": ["--rendering-method", "gl_compatibility"], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 15342716, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4}, datos={"index.wasm": {"sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0", "bytes": 9536195, "partes": ["ffe2ffcc6243074e96c8.bin", "24293bbb54b871f9d3f7.bin", "971515c1180a224dae51.bin"]}, "index.pck": {"sha256": "ead6d6b607a1f74691d0dd978ca419d2b58639bd205c5f95b9de43c2c1cf98fb", "bytes": 15045172, "partes": ["c6524b5e572c0a91a8ca.bin", "280ec45904d0a50d250b.bin", "b304e5fe38432aee0c63.bin", "9b45f94972260562fd84.bin"]}};
+const config={"args": ["--rendering-method", "gl_compatibility"], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 15358624, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4}, datos={"index.wasm": {"sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0", "bytes": 9536195, "partes": ["ffe2ffcc6243074e96c8.bin", "24293bbb54b871f9d3f7.bin", "971515c1180a224dae51.bin"]}, "index.pck": {"sha256": "3f0cf08c682d650311cf63465e7c2196c0b2d4d1749b09d19bbcfa9c6159afc9", "bytes": 15060584, "partes": ["a7d614fa0b573c78be81.bin", "280ec45904d0a50d250b.bin", "b304e5fe38432aee0c63.bin", "b5f4ff52f3d39cd03316.bin"]}};
 const carga=document.getElementById('carga'), estado=document.getElementById('estado');
 const barra=document.getElementById('barra'), canvas=document.getElementById('canvas');
 const volver=document.getElementById('volver');
