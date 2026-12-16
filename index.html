@@ -62,7 +62,7 @@ globalThis.vozLM=(()=>{
     }
   };
 })();
-const config={"args": ["--rendering-method", "gl_compatibility"], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 37210292, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4}, datos={"index.wasm": {"sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0", "bytes": 9536195, "partes": ["ffe2ffcc6243074e96c8.bin", "24293bbb54b871f9d3f7.bin", "971515c1180a224dae51.bin"]}, "index.pck": {"sha256": "911802f52e0503b4518bd7edcd37a1870981fa30ecb0a2166c43aeb99a9c6b5f", "bytes": 36768127, "partes": ["7f576eb473567df38692.bin", "24f29d2db8035b55c774.bin", "2c4d506dd3720aaf72af.bin", "c44f15052e01c9f9379a.bin", "0d02e31f0457dcbee8fe.bin", "eb6e23546b8f3ef0cbc2.bin", "4cb7cd561eaa2cf73832.bin", "db97d31fe4f5d3cc2012.bin", "e5580a1f2d672ea6fe2f.bin"]}};
+const config={"args": ["--rendering-method", "gl_compatibility"], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 15031776, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4}, datos={"index.wasm": {"sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0", "bytes": 9536195, "partes": ["ffe2ffcc6243074e96c8.bin", "24293bbb54b871f9d3f7.bin", "971515c1180a224dae51.bin"]}, "index.pck": {"sha256": "6dcca1febbffe4da974003eaa00e973fbd7bab9b7ecbdd99bfa2bff1ee5350a6", "bytes": 14737043, "partes": ["8b773f877df6574d60cb.bin", "db61323a57ebab1c1189.bin", "02c802dfc2d1155b160f.bin", "8f03f8d8dacace4da427.bin"]}};
 const carga=document.getElementById('carga'), estado=document.getElementById('estado');
 const barra=document.getElementById('barra'), canvas=document.getElementById('canvas');
 const volver=document.getElementById('volver');
@@ -81,7 +81,7 @@ async function parte(nombre){
   if(!respuesta.ok) throw Error('Falta '+nombre);
   const buffer=await respuesta.arrayBuffer();
   recibido+=buffer.byteLength;
-  barra.value=Math.min(94,94*recibido/total);
+  barra.value=Math.min(80,80*recibido/total);
   estado.textContent=recibido>=total?'Preparando la escena 3D…':'Cargando el juego　·　'+Math.round(100*recibido/total)+' %';
   return buffer;
 }
@@ -111,10 +111,20 @@ async function iniciar(){
   if(!window.isSecureContext || !window.DecompressionStream || Engine.getMissingFeatures({threads:false}).length){
     terminar('Usá un navegador actualizado con WebAssembly y WebGL 2, desde HTTPS o localhost.');return;
   }
+  const preparada=new Promise(resolve=>{
+    globalThis.preparacionLM={
+      paso(zona,i,n){
+        estado.textContent='Preparando '+zona+'…';
+        barra.value=82+17*(i+1)/n;
+      },
+      lista:resolve
+    };
+  });
   const motor=new Engine({...config,canvas,onExit:()=>{
     terminado=true;terminar('Terminaste la sesión. Podés cerrar esta pestaña o volver a abrir el juego.');
   }});
   await motor.startGame();
+  await preparada;
   if(terminado)return;
   barra.value=100;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{carga.hidden=true;canvas.focus()}));
