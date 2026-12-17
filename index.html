@@ -115,6 +115,175 @@ main.fin section{width:min(90vw,730px);margin-bottom:max(5.5vh,30px)}
 <footer><span>Teclado y mouse · Guardado local</span></footer>
 </main>
 <script src="index.js?v=24e1eafaeb4c49c0"></script>
+<script>// Atajo opcional de movimiento. La sala WSS sigue dando el alta, la identidad y la baja.
+// No se solicita ninguna pista de audio ni video. No hay TURN ni almacenamiento local.
+globalThis.enlacesLM=(()=>{
+  let sesion=null;
+  const limite=8, texto=new TextEncoder(), leer=new TextDecoder();
+  const base64=datos=>btoa(String.fromCharCode(...new Uint8Array(datos)));
+  const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const curva={name:'ECDH',namedCurve:'P-256'};
+  const sigue=(s,p)=>sesion===s && s.otros.get(p.id)===p && !p.fin;
+  function cerrar(p){
+    if(p.fin)return;
+    p.fin=true;
+    clearInterval(p.reloj);
+    clearTimeout(p.tope);
+    p.canal?.close();
+    p.pc?.close();
+    p.pc=p.canal=p.clave=p.pose=null;
+  }
+  function salir(){
+    if(sesion)for(const p of sesion.otros.values())cerrar(p);
+    sesion=null;
+  }
+  function iniciar(id){
+    salir();
+    if(!globalThis.RTCPeerConnection || !globalThis.crypto?.subtle)return false;
+    const s=sesion={id,otros:new Map(),cola:[],anunciar:false};
+    s.llaves=Promise.resolve().then(()=>crypto.subtle.generateKey(curva,false,['deriveKey']));
+    s.llaves.then(k=>crypto.subtle.exportKey('raw',k.publicKey)).then(v=>s.publica=base64(v))
+      .catch(()=>{if(s===sesion)salir()});
+    return true;
+  }
+  function alta(id){
+    const s=sesion;
+    if(!s || s.otros.has(id) || id===s.id || s.otros.size>=31)return;
+    s.otros.set(id,{id,ping:0,ultimo:0});
+    s.anunciar=true;
+  }
+  function baja(id){
+    const s=sesion,p=s?.otros.get(id);
+    if(!p)return;
+    cerrar(p);
+    s.otros.delete(id);
+    s.cola=s.cola.filter(m=>m[1]!==id);
+  }
+  // Cifrar las descripciones ICE por pareja. La sala pública sólo transporta
+  // claves efímeras y sobres cifrados, nunca una descripción de red en claro.
+  const parametros=(iv,de,a)=>({name:'AES-GCM',iv,additionalData:texto.encode(JSON.stringify([de,a]))});
+  async function negociar(s,p,oferta){
+    const pc=p.pc;
+    await pc.setLocalDescription(oferta?await pc.createOffer():await pc.createAnswer());
+    if(pc.iceGatheringState!=='complete')await new Promise(ok=>{
+      const tope=setTimeout(ok,2800);
+      pc.onicegatheringstatechange=()=>{
+        if(pc.iceGatheringState==='complete'){clearTimeout(tope);ok()}
+      };
+    });
+    if(!sigue(s,p))return;
+    const sdp=pc.localDescription.sdp, datos=texto.encode(sdp);
+    if(!sdp.includes('a=candidate:') || datos.length>5500)return cerrar(p);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const cifrado=await crypto.subtle.encrypt(parametros(iv,s.id,p.id),p.clave,datos);
+    if(sigue(s,p))s.cola.push(['lmsdp',p.id,base64(iv)+base64(cifrado)]);
+  }
+  function mandar(p,datos){
+    const c=p.canal;
+    if(c?.readyState!=='open' || c.bufferedAmount>512)return;
+    try{c.send(datos)}catch{cerrar(p)}
+  }
+  function abrir(s,p){
+    const pc=p.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]});
+    const c=p.canal=pc.createDataChannel('movimiento',{negotiated:true,id:0,ordered:false,maxRetransmits:0});
+    p.tope=setTimeout(()=>cerrar(p),20000);
+    pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState))cerrar(p)};
+    c.onclose=c.onerror=()=>cerrar(p);
+    c.onopen=()=>{
+      if(!sigue(s,p))return;
+      clearTimeout(p.tope);
+      const medir=()=>{
+        if(c.readyState!=='open')return;
+        p.inicio=performance.now();
+        p.pregunta=String(Math.round(p.inicio));
+        mandar(p,'?'+p.pregunta);
+      };
+      p.reloj=setInterval(medir,1200);
+      medir();
+    };
+    c.onmessage=({data})=>{
+      if(!sigue(s,p) || typeof data!=='string' || data.length>220)return;
+      const ahora=performance.now();
+      if(data[0]==='?' && /^\?\d{1,15}$/.test(data)){
+        if(ahora-(p.contesto||-1000)>400 && c.readyState==='open'){
+          p.contesto=ahora;
+          mandar(p,'!'+data.slice(1));
+        }
+      }else if(p.pregunta && data==='!'+p.pregunta){
+        const ms=Math.min(999,Math.max(1,ahora-p.inicio));
+        p.ping=p.ping?p.ping*.7+ms*.3:ms;
+        p.ultimo=ahora;
+        p.pregunta=null;
+      }else if(data.startsWith('["lm2",')){
+        // Una sola pose pendiente por origen. El canal de Godot valida el contenido.
+        try{
+          const d=JSON.parse(data);
+          if(Array.isArray(d) && d.length===13 && Number.isSafeInteger(d[2]) && (!p.pose || d[2]>p.pose[2]))p.pose=d;
+        }catch{}
+      }
+    };
+  }
+  async function descifrar(s,p,paquete){
+    await p.preparar;
+    if(!sigue(s,p))return;
+    const datos=await crypto.subtle.decrypt(parametros(bytes(paquete.slice(0,16)),p.id,s.id),p.clave,bytes(paquete.slice(16)));
+    const sdp=leer.decode(datos),tipo=s.id<p.id?'answer':'offer';
+    if(!sigue(s,p) || !/^m=application /m.test(sdp) || sdp.match(/^m=/gm)?.length!==1)return;
+    await p.pc.setRemoteDescription({type:tipo,sdp});
+    if(tipo==='offer' && sigue(s,p))await negociar(s,p,false);
+  }
+  function recibir(id,tipo,valor){
+    const s=sesion,p=s?.otros.get(id);
+    if(!p || p.fin || typeof valor!=='string')return;
+    if(tipo==='lmrtc' && !p.preparar && valor.length===88){
+      if([...s.otros.values()].filter(x=>x.preparar && !x.fin).length>=limite)return;
+      s.anunciar=true;
+      p.preparar=(async()=>{
+        const remota=await crypto.subtle.importKey('raw',bytes(valor),curva,false,[]);
+        p.clave=await crypto.subtle.deriveKey({name:'ECDH',public:remota},(await s.llaves).privateKey,
+          {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+        if(!sigue(s,p))return;
+        abrir(s,p);
+        if(s.id<p.id)await negociar(s,p,true);
+      })().catch(()=>cerrar(p));
+    }else if(tipo==='lmsdp' && p.preparar && !p.recibido && valor.length<7800){
+      p.recibido=true;
+      descifrar(s,p,valor).catch(()=>cerrar(p));
+    }
+  }
+  function siguiente(){
+    const s=sesion;
+    if(!s)return '';
+    if(s.anunciar && s.publica){
+      s.anunciar=false;
+      return JSON.stringify(['lmrtc',s.publica]);
+    }
+    while(s.cola.length){
+      const m=s.cola.shift(), p=s.otros.get(m[1]);
+      if(p && sigue(s,p))return JSON.stringify(m);
+    }
+    return '';
+  }
+  function enviar(datos){
+    if(!sesion)return;
+    for(const p of sesion.otros.values())mandar(p,datos);
+  }
+  function extraer(){
+    if(!sesion)return '';
+    const pendientes=[];
+    for(const p of sesion.otros.values())if(p.pose){
+      pendientes.push({uid:p.id,message:p.pose});
+      p.pose=null;
+    }
+    return pendientes.length?JSON.stringify(pendientes):'';
+  }
+  function ping(id){
+    const p=sesion?.otros.get(id);
+    return p && !p.fin && performance.now()-p.ultimo<3600?Math.round(p.ping):0;
+  }
+  return {iniciar,alta,baja,salir,siguiente,recibir,enviar,extraer,ping};
+})();
+</script>
 <script>
 'use strict';
 // Sólo voces instaladas. Si el navegador no tiene una en español, quedan los subtítulos.
@@ -141,7 +310,7 @@ globalThis.vozLM=(()=>{
     }
   };
 })();
-const config={"args": ["--rendering-method", "gl_compatibility"], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 15358624, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4}, datos={"index.wasm": {"sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0", "bytes": 9536195, "partes": ["ffe2ffcc6243074e96c8.bin", "24293bbb54b871f9d3f7.bin", "971515c1180a224dae51.bin"]}, "index.pck": {"sha256": "3f0cf08c682d650311cf63465e7c2196c0b2d4d1749b09d19bbcfa9c6159afc9", "bytes": 15060584, "partes": ["a7d614fa0b573c78be81.bin", "280ec45904d0a50d250b.bin", "b304e5fe38432aee0c63.bin", "b5f4ff52f3d39cd03316.bin"]}};
+const config={"args": ["--rendering-method", "gl_compatibility"], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 15369884, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4}, datos={"index.wasm": {"sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0", "bytes": 9536195, "partes": ["ffe2ffcc6243074e96c8.bin", "24293bbb54b871f9d3f7.bin", "971515c1180a224dae51.bin"]}, "index.pck": {"sha256": "94864ce7a326d86eeb5cd2d28f78e1b56e5d5b15300cc12d4814bcf234df9bf1", "bytes": 15070838, "partes": ["22462783c15cf2278915.bin", "280ec45904d0a50d250b.bin", "b304e5fe38432aee0c63.bin", "d2ecdaa6e2dd8bbcd58f.bin"]}};
 const carga=document.getElementById('carga'), estado=document.getElementById('estado');
 const barra=document.getElementById('barra'), canvas=document.getElementById('canvas');
 const volver=document.getElementById('volver');
