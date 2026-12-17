@@ -2,7 +2,7 @@
 <html lang="es-AR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=contain">
 <meta name="theme-color" content="#100f32">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="connect-src 'self' wss://itty.ws https://lamisionjvns.metered.live blob: data:">
@@ -12,7 +12,15 @@
 *{box-sizing:border-box}
 html,body,canvas,main{margin:0;width:100%;height:100%;overflow:hidden;background:#100f32;color:#fff}
 body{font:1rem/1.4 "Segoe UI",sans-serif}
-canvas{display:block;outline:0}
+canvas{display:block;outline:0;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+input,textarea{font-size:16px}
+#girar{display:none}
+@media(pointer:coarse) and (orientation:portrait){
+  body:has(#carga[hidden]) #girar{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;
+    gap:1rem;background:#0d1036eb;text-align:center;padding:8vw;font-size:1.15rem;touch-action:none}
+  #girar svg{color:#72efff}
+  #girar strong{font-size:1.55rem}
+}
 [hidden]{display:none!important}
 main{position:fixed;inset:0;isolation:isolate;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;
   background:radial-gradient(ellipse at top,#583bbd,#13133a 72%)}
@@ -82,6 +90,11 @@ main.fin section{width:min(90vw,730px);margin-bottom:max(5.5vh,30px)}
 </head>
 <body>
 <canvas id="canvas" tabindex="0" aria-label="La Misión, visita libre en primera persona">Se requiere WebGL 2.0.</canvas>
+<aside id="girar">
+<svg width="88" height="88" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<rect x="9" y="19" width="46" height="26" rx="5"/><path d="M48 28v8M9 12A28 28 0 0 1 39 6l7 4-3-8m3 8-9 1M55 52a28 28 0 0 1-30 6l-7-4 3 8m-3-8 9-1"/></svg>
+<strong>Girá tu dispositivo para jugar</strong><span>Usá la pantalla en horizontal para tener los controles a mano.</span>
+</aside>
 <div id="raton" hidden style="pointer-events:none;position:fixed;bottom:4%;left:50%;transform:translateX(-50%);background:#08141cee;color:#efbf7b;padding:.6rem 1rem">Arrastrá con el botón izquierdo para mirar.</div>
 <main id="carga">
 <img id="arte" src="jvns-dd7f60baaf836af8.webp" width="1774" height="887" alt="La Misión. Seis amigos entre una papa caliente, un mate que vuela y una guitarra frente a la iglesia." fetchpriority="high" onerror="this.hidden=true;document.querySelector('main h1').hidden=false">
@@ -405,9 +418,16 @@ globalThis.vozLM=(()=>{
     }
   };
 })();
-const config={"args": ["--rendering-method", "gl_compatibility"], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 15371644, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4}, datos={"index.wasm": {"sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0", "bytes": 9536195, "partes": ["ffe2ffcc6243074e96c8.bin", "24293bbb54b871f9d3f7.bin", "971515c1180a224dae51.bin"]}, "index.pck": {"sha256": "6edaa563e1afdc70c64aa9dca435f71cee40c5e61b4873542ce4d4c783dd078d", "bytes": 15073286, "partes": ["38ce6de0dce135d758d1.bin", "2b6dae446742a84bb8c5.bin", "9189a9f6e6bfce4b804b.bin", "65a581b263930509a179.bin"]}};
+const config={"args": ["--rendering-method", "gl_compatibility"], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 15380960, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4}, datos={"index.wasm": {"sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0", "bytes": 9536195, "partes": ["ffe2ffcc6243074e96c8.bin", "24293bbb54b871f9d3f7.bin", "971515c1180a224dae51.bin"]}, "index.pck": {"sha256": "41ca69408f44ce3a4572baf05ea3b66a5c1aa00ffe43970f8d50220d462ae922", "bytes": 15082227, "partes": ["6b1d3b4e3af165467ed8.bin", "280ec45904d0a50d250b.bin", "b304e5fe38432aee0c63.bin", "053cdc1369bcebf4e327.bin"]}};
 const carga=document.getElementById('carga'), estado=document.getElementById('estado');
 const barra=document.getElementById('barra'), canvas=document.getElementById('canvas');
+globalThis.cancelacionLM=false;
+canvas.addEventListener('touchcancel',()=>{globalThis.cancelacionLM=true},{capture:true,passive:true});
+canvas.addEventListener('touchstart',()=>{globalThis.cancelacionLM=false},{capture:true,passive:true});
+if(navigator.maxTouchPoints>0 && matchMedia('(pointer: coarse)').matches){
+  config.experimentalVK=true;
+  document.querySelector('footer span').textContent='Controles táctiles · Jugá en horizontal';
+}
 const volver=document.getElementById('volver');
 const avance=document.getElementById('avance'), numero=document.getElementById('numero');
 const frases=['Contando las 182 sillas…','Calentando el agua para el mate…','Afinando las guitarras…','Probando, probando… ¿se escucha?','Esperando al que siempre llega tarde…'];
