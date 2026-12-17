@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "name": "La Misión — THE GAME",
+  "short_name": "La Misión",
+  "lang": "es-AR",
+  "description": "Recorré La Misión en primera persona o encontrate con amigos en la sala pública.",
+  "display": "standalone",
+  "background_color": "#100f32",
+  "theme_color": "#100f32",
+  "icons": [
+    {"src": "lm-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "lm-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "lm-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

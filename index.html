@@ -2,16 +2,27 @@
 <html lang="es-AR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=contain">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#100f32">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="connect-src 'self' wss://itty.ws https://lamisionjvns.metered.live blob: data:">
-<link rel="icon" href="data:,">
+<link rel="manifest" href="juego.webmanifest">
+<link rel="icon" type="image/png" href="lm-192.png">
+<link rel="apple-touch-icon" href="lm-180.png">
 <title>La Misión — THE GAME</title>
 <style>
 *{box-sizing:border-box}
 html,body,canvas,main{margin:0;width:100%;height:100%;overflow:hidden;background:#100f32;color:#fff}
-body{font:1rem/1.4 "Segoe UI",sans-serif}
+body{font:1rem/1.4 "Segoe UI",sans-serif;overscroll-behavior:none}
+#margenes{position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+body.tactil,body.tactil canvas{position:fixed;inset:0;width:100%;height:100%;width:100dvw;height:100dvh}
+body.tactil main{height:100dvh}
+body.tactil main section{margin-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+body.tactil footer{display:none}
 canvas{display:block;outline:0;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 input,textarea{font-size:16px}
 #girar{display:none}
@@ -86,10 +97,31 @@ main.fin section{width:min(90vw,730px);margin-bottom:max(5.5vh,30px)}
   #estado{margin-top:7px}
   main.fin section{margin-bottom:7px}button{margin-top:6px;padding:.45rem 1.6rem}
 }
+#descargas{position:fixed;top:clamp(10px,2.5vh,24px);right:2vw;display:flex;gap:8px;align-items:flex-end;
+  flex-direction:column;z-index:1}
+#descargas>*{display:flex;align-items:center;gap:.55em;margin:0;padding:.65em 1em;border-radius:14px;
+  font:700 clamp(12px,1.05vw,17px)/1.25 "Segoe UI",sans-serif;
+  border:1.5px solid #9689ff;background:#171052f5;color:white;text-decoration:none;box-shadow:0 3px #2a1769}
+#descargas svg{width:1.35em;height:1.35em;color:#79f7ff}
+#descargas>:hover,#descargas>:focus-visible{border-color:#fff;background:#5234c9}
+#instalar{color:#ffdf30}
+body.tactil #descargas,body:has(#carga:not([hidden])) #descargas{display:none}
+@media(max-width:600px),(max-height:400px){
+  #descargas{top:1.5vh;gap:4px}
+  #descargas>*{font-size:clamp(10px,2.5vw,12px);padding:.4em .6em}
+}
 </style>
 </head>
 <body>
 <canvas id="canvas" tabindex="0" aria-label="La Misión, visita libre en primera persona">Se requiere WebGL 2.0.</canvas>
+<div id="margenes" aria-hidden="true"></div>
+<nav id="descargas" aria-label="Jugar en tu compu" hidden>
+  <a id="windows" href="https://github.com/NicolasStucky/la-mision-expediente-001/releases/latest/download/La-Mision-Recorrido-Windows-x64.zip" target="_blank" rel="noopener noreferrer" title="Windows x64 · Extraé el ZIP y abrí LaMision.exe">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+    Descargar para Windows
+  </a>
+  <button id="instalar" hidden>Instalar app web</button>
+</nav>
 <aside id="girar">
 <svg width="88" height="88" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <rect x="9" y="19" width="46" height="26" rx="5"/><path d="M48 28v8M9 12A28 28 0 0 1 39 6l7 4-3-8m3 8-9 1M55 52a28 28 0 0 1-30 6l-7-4 3 8m-3-8 9-1"/></svg>
@@ -418,14 +450,70 @@ globalThis.vozLM=(()=>{
     }
   };
 })();
-const config={"args": ["--rendering-method", "gl_compatibility"], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 15380960, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4}, datos={"index.wasm": {"sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0", "bytes": 9536195, "partes": ["ffe2ffcc6243074e96c8.bin", "24293bbb54b871f9d3f7.bin", "971515c1180a224dae51.bin"]}, "index.pck": {"sha256": "41ca69408f44ce3a4572baf05ea3b66a5c1aa00ffe43970f8d50220d462ae922", "bytes": 15082227, "partes": ["6b1d3b4e3af165467ed8.bin", "280ec45904d0a50d250b.bin", "b304e5fe38432aee0c63.bin", "053cdc1369bcebf4e327.bin"]}};
+const config={"args": ["--rendering-method", "gl_compatibility"], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 15382848, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4}, datos={"index.wasm": {"sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0", "bytes": 9536195, "partes": ["ffe2ffcc6243074e96c8.bin", "24293bbb54b871f9d3f7.bin", "971515c1180a224dae51.bin"]}, "index.pck": {"sha256": "143d3a391d98894b2c294e3399feadd7b278232e5719f978cc463c6dd7111648", "bytes": 15084100, "partes": ["e5bd85a4509341530e2d.bin", "280ec45904d0a50d250b.bin", "b304e5fe38432aee0c63.bin", "b0bdd731ec4dbe3f2830.bin"]}};
 const carga=document.getElementById('carga'), estado=document.getElementById('estado');
 const barra=document.getElementById('barra'), canvas=document.getElementById('canvas');
+const descargas=document.getElementById('descargas'), instalar=document.getElementById('instalar');
+let oferta;
+globalThis.instalarLM={menu(inicio){descargas.hidden=!inicio}};
+if(!matchMedia('(display-mode: standalone)').matches && !matchMedia('(pointer: coarse)').matches){
+  addEventListener('beforeinstallprompt',evento=>{
+    evento.preventDefault();
+    oferta=evento;
+    instalar.hidden=false;
+  });
+  instalar.onclick=async()=>{
+    const pendiente=oferta;
+    instalar.hidden=true;
+    oferta=null;
+    try{await pendiente?.prompt()}catch{canvas.focus()}
+  };
+  addEventListener('appinstalled',()=>{oferta=null;instalar.hidden=true});
+}
 globalThis.cancelacionLM=false;
 canvas.addEventListener('touchcancel',()=>{globalThis.cancelacionLM=true},{capture:true,passive:true});
 canvas.addEventListener('touchstart',()=>{globalThis.cancelacionLM=false},{capture:true,passive:true});
 if(navigator.maxTouchPoints>0 && matchMedia('(pointer: coarse)').matches){
   config.experimentalVK=true;
+  // El CSS mide la superficie visible. Godot sigue el tamaño de su búfer y
+  // traduce los toques con el mismo rectángulo, incluso después de un giro.
+  config.canvasResizePolicy=0;
+  document.body.classList.add('tactil');
+  const marco=document.getElementById('margenes');
+  const zona=globalThis.pantallaLM={};
+  function ajustar(){
+    const {width:w,height:h}=canvas.getBoundingClientRect();
+    if(!w||!h)return;
+    const escala=Math.min(devicePixelRatio||1,2,Math.sqrt(3200000/(w*h)));
+    const ancho=Math.round(w*escala),alto=Math.round(h*escala);
+    if(canvas.width!==ancho)canvas.width=ancho;
+    if(canvas.height!==alto)canvas.height=alto;
+    const css=getComputedStyle(marco);
+    const x=parseFloat(css.paddingLeft)/w, y=parseFloat(css.paddingTop)/h;
+    const der=parseFloat(css.paddingRight)/w, pie=parseFloat(css.paddingBottom)/h;
+    if(x!==zona.x || y!==zona.y || der!==zona.der || pie!==zona.pie){
+      Object.assign(zona,{x,y,der,pie});
+      zona.cambio?.();
+    }
+  }
+  let cuadro,finGiro;
+  function medir(){
+    cancelAnimationFrame(cuadro);
+    cuadro=requestAnimationFrame(ajustar);
+    clearTimeout(finGiro);
+    // En iOS los bordes de seguridad pueden actualizarse después del viewport.
+    finGiro=setTimeout(ajustar,450);
+  }
+  for(const evento of ['resize','pageshow','orientationchange','focusout'])addEventListener(evento,medir);
+  document.addEventListener('fullscreenchange',medir);
+  window.visualViewport?.addEventListener('resize',medir);
+  if(window.ResizeObserver){
+    const cambios=new ResizeObserver(medir);
+    cambios.observe(canvas);
+    // La barra de inicio y el recorte pueden cambiar sin otro evento resize.
+    cambios.observe(marco,{box:'border-box'});
+  }
+  ajustar();
   document.querySelector('footer span').textContent='Controles táctiles · Jugá en horizontal';
 }
 const volver=document.getElementById('volver');
@@ -444,6 +532,7 @@ function progreso(valor){
 }
 volver.onclick=()=>location.reload();
 function terminar(texto){
+  descargas.hidden=true;
   clearInterval(cartel);
   carga.hidden=false; carga.classList.add('fin'); avance.hidden=true;
   volver.hidden=false; estado.textContent=texto;
