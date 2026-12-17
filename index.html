@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#100f32">
 <meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' wss://itty.ws https://lamisionjvns.metered.live blob: data:">
 <link rel="icon" href="data:,">
 <title>La Misión — THE GAME</title>
 <style>
@@ -115,9 +116,96 @@ main.fin section{width:min(90vw,730px);margin-bottom:max(5.5vh,30px)}
 <footer><span>Teclado y mouse · Guardado local</span></footer>
 </main>
 <script src="index.js?v=24e1eafaeb4c49c0"></script>
-<script>// Atajo opcional de movimiento. La sala WSS sigue dando el alta, la identidad y la baja.
-// No se solicita ninguna pista de audio ni video. No hay TURN ni almacenamiento local.
-globalThis.enlacesLM=(()=>{
+<script>// Sólo entre pestañas del mismo sitio y perfil. Ningún socket ni destino remoto.
+// El servidor da de alta las identidades y conserva la autoridad sobre las bajas.
+globalThis.pestanasLM=(()=>{
+  let sesion;
+  function salir(){
+    if(!sesion)return;
+    const {canal}=sesion;
+    sesion=null;
+    canal.onmessage=null;
+    canal.close();
+  }
+  function iniciar(id){
+    salir();
+    try{
+      const canal=new BroadcastChannel('lm-poses-v1:'+location.pathname.replace(/index[.]html$/,''));
+      const s=sesion={canal,id,otros:new Set(),pendientes:new Map()};
+      canal.onmessage=({data})=>{
+        if(s!==sesion || !Array.isArray(data) || data.length!==2)return;
+        const [uid,m]=data;
+        if(!s.otros.has(uid) || typeof m!=='string' || m.length>220)return;
+        let d;
+        try{d=JSON.parse(m)}catch{return}
+        if(!Array.isArray(d) || d.length!==13 || d[0]!=='lm2' || !Number.isSafeInteger(d[2]))return;
+        if(d[2]>(s.pendientes.get(uid)?.[2]??0))s.pendientes.set(uid,d);
+      };
+      return true;
+    }catch{return false}
+  }
+  function alta(uid){
+    if(sesion && uid!==sesion.id && sesion.otros.size<31)sesion.otros.add(uid);
+  }
+  function baja(uid){
+    sesion?.otros.delete(uid);
+    sesion?.pendientes.delete(uid);
+  }
+  function enviar(m){
+    if(!sesion?.otros.size)return;
+    try{sesion.canal.postMessage([sesion.id,m])}catch{salir()}
+  }
+  function extraer(){
+    if(!sesion?.pendientes.size)return '';
+    const lote=Array.from(sesion.pendientes,([uid,message])=>({uid,message}));
+    sesion.pendientes.clear();
+    return JSON.stringify(lote);
+  }
+  return {iniciar,alta,baja,enviar,extraer,salir};
+})();
+
+// Sólo datos a través de un retransmisor. El exportador omite este archivo por
+// completo cuando no existe una credencial pública para el navegador.
+globalThis.relevoLM=(()=>{
+  const config={"app":"lamisionjvns","apiKey":"576f2849154b772fbfd9b1f557760415b96c"};
+  async function servidores(s){
+    const destino='https://'+config.app+'.metered.live/api/v1/turn/credentials?apiKey='+encodeURIComponent(config.apiKey);
+    const timer=setTimeout(()=>s.cancelar.abort(),6000);
+    try{
+      const respuesta=await fetch(destino,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
+        redirect:'error',signal:s.cancelar.signal});
+      if(!respuesta.ok)throw Error();
+      const datos=await respuesta.json();
+      // Aunque el proveedor incluya STUN, no se entrega al navegador.
+      const salida=datos.filter(d=>typeof d?.urls==='string' &&
+        /^turns?:(?:[a-z0-9-]+[.])+metered[.](ca|live)(?::[0-9]+)?(?:[?]transport=(?:udp|tcp))?$/i.test(d.urls) &&
+        typeof d.username==='string' && d.username && typeof d.credential==='string' && d.credential)
+        .slice(0,6).map(({urls,username,credential})=>({urls,username,credential}));
+      if(!salida.length)throw Error();
+      return salida;
+    }finally{clearTimeout(timer)}
+  }
+
+  function soloRelevo(sdp){
+    const lineas=[];
+    let candidatos=0;
+    for(let linea of sdp.split(/\r?\n/)){
+      if(!linea)continue;
+      if(linea.startsWith('a=candidate:')){
+        const campos=linea.split(/\s+/);
+        if(campos[6]!=='typ' || campos[7]!=='relay')throw Error();
+        // Reenviar únicamente el extremo que asignó TURN. Descartar la
+        // dirección relacionada, los adaptadores y el resto de extensiones.
+        linea=campos.slice(0,8).join(' ');
+        candidatos++;
+      }else if(linea.startsWith('c='))linea='c=IN IP4 0.0.0.0';
+      else if(linea.startsWith('o='))linea=linea.split(' ').slice(0,3).join(' ')+' IN IP4 0.0.0.0';
+      else if(linea.startsWith('a=') && !/^a=(?:ice-ufrag:|ice-pwd:|ice-options:|fingerprint:|setup:|mid:|group:|sctp-port:|max-message-size:|end-of-candidates$|msid-semantic:)/.test(linea))continue;
+      lineas.push(linea);
+    }
+    if(!candidatos)throw Error();
+    return lineas.join('\r\n')+'\r\n';
+  }
   let sesion=null;
   const limite=8, texto=new TextEncoder(), leer=new TextDecoder();
   const base64=datos=>btoa(String.fromCharCode(...new Uint8Array(datos)));
@@ -134,13 +222,14 @@ globalThis.enlacesLM=(()=>{
     p.pc=p.canal=p.clave=p.pose=null;
   }
   function salir(){
+    if(sesion)sesion.cancelar.abort();
     if(sesion)for(const p of sesion.otros.values())cerrar(p);
     sesion=null;
   }
   function iniciar(id){
     salir();
-    if(!globalThis.RTCPeerConnection || !globalThis.crypto?.subtle)return false;
-    const s=sesion={id,otros:new Map(),cola:[],anunciar:false};
+    if(!globalThis.RTCPeerConnection || !globalThis.crypto?.subtle || !globalThis.AbortController)return false;
+    const s=sesion={id,cancelar:new AbortController(),otros:new Map(),cola:[],anunciar:false};
     s.llaves=Promise.resolve().then(()=>crypto.subtle.generateKey(curva,false,['deriveKey']));
     s.llaves.then(k=>crypto.subtle.exportKey('raw',k.publicKey)).then(v=>s.publica=base64(v))
       .catch(()=>{if(s===sesion)salir()});
@@ -172,11 +261,11 @@ globalThis.enlacesLM=(()=>{
       };
     });
     if(!sigue(s,p))return;
-    const sdp=pc.localDescription.sdp, datos=texto.encode(sdp);
+    const sdp=soloRelevo(pc.localDescription.sdp), datos=texto.encode(sdp);
     if(!sdp.includes('a=candidate:') || datos.length>5500)return cerrar(p);
     const iv=crypto.getRandomValues(new Uint8Array(12));
     const cifrado=await crypto.subtle.encrypt(parametros(iv,s.id,p.id),p.clave,datos);
-    if(sigue(s,p))s.cola.push(['lmsdp',p.id,base64(iv)+base64(cifrado)]);
+    if(sigue(s,p))s.cola.push(['lmr3',p.id,base64(iv)+base64(cifrado)]);
   }
   function mandar(p,datos){
     const c=p.canal;
@@ -184,7 +273,8 @@ globalThis.enlacesLM=(()=>{
     try{c.send(datos)}catch{cerrar(p)}
   }
   function abrir(s,p){
-    const pc=p.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]});
+    const pc=p.pc=new RTCPeerConnection({iceServers:s.ice,iceTransportPolicy:'relay'});
+    if(pc.getConfiguration().iceTransportPolicy!=='relay')return cerrar(p);
     const c=p.canal=pc.createDataChannel('movimiento',{negotiated:true,id:0,ordered:false,maxRetransmits:0});
     p.tope=setTimeout(()=>cerrar(p),20000);
     pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState))cerrar(p)};
@@ -227,7 +317,7 @@ globalThis.enlacesLM=(()=>{
     await p.preparar;
     if(!sigue(s,p))return;
     const datos=await crypto.subtle.decrypt(parametros(bytes(paquete.slice(0,16)),p.id,s.id),p.clave,bytes(paquete.slice(16)));
-    const sdp=leer.decode(datos),tipo=s.id<p.id?'answer':'offer';
+    const sdp=soloRelevo(leer.decode(datos)),tipo=s.id<p.id?'answer':'offer';
     if(!sigue(s,p) || !/^m=application /m.test(sdp) || sdp.match(/^m=/gm)?.length!==1)return;
     await p.pc.setRemoteDescription({type:tipo,sdp});
     if(tipo==='offer' && sigue(s,p))await negociar(s,p,false);
@@ -235,7 +325,7 @@ globalThis.enlacesLM=(()=>{
   function recibir(id,tipo,valor){
     const s=sesion,p=s?.otros.get(id);
     if(!p || p.fin || typeof valor!=='string')return;
-    if(tipo==='lmrtc' && !p.preparar && valor.length===88){
+    if(tipo==='lmk3' && !p.preparar && valor.length===88){
       if([...s.otros.values()].filter(x=>x.preparar && !x.fin).length>=limite)return;
       s.anunciar=true;
       p.preparar=(async()=>{
@@ -243,10 +333,15 @@ globalThis.enlacesLM=(()=>{
         p.clave=await crypto.subtle.deriveKey({name:'ECDH',public:remota},(await s.llaves).privateKey,
           {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
         if(!sigue(s,p))return;
+        // Resolver una vez por visita, sólo si llega una clave de la sala.
+        s.peticion??=servidores(s);
+        s.ice=await s.peticion;
+        if(!sigue(s,p))return;
         abrir(s,p);
+        if(p.fin)return;
         if(s.id<p.id)await negociar(s,p,true);
       })().catch(()=>cerrar(p));
-    }else if(tipo==='lmsdp' && p.preparar && !p.recibido && valor.length<7800){
+    }else if(tipo==='lmr3' && p.preparar && !p.recibido && valor.length<7800){
       p.recibido=true;
       descifrar(s,p,valor).catch(()=>cerrar(p));
     }
@@ -256,7 +351,7 @@ globalThis.enlacesLM=(()=>{
     if(!s)return '';
     if(s.anunciar && s.publica){
       s.anunciar=false;
-      return JSON.stringify(['lmrtc',s.publica]);
+      return JSON.stringify(['lmk3',s.publica]);
     }
     while(s.cola.length){
       const m=s.cola.shift(), p=s.otros.get(m[1]);
@@ -310,7 +405,7 @@ globalThis.vozLM=(()=>{
     }
   };
 })();
-const config={"args": ["--rendering-method", "gl_compatibility"], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 15374220, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4}, datos={"index.wasm": {"sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0", "bytes": 9536195, "partes": ["ffe2ffcc6243074e96c8.bin", "24293bbb54b871f9d3f7.bin", "971515c1180a224dae51.bin"]}, "index.pck": {"sha256": "fbd43d06fddb4e32f51d95e473d1dee531352ae7a5cd1ee1ad272488e5b8e6ca", "bytes": 15075279, "partes": ["dc5c4e30c2ef556c0904.bin", "280ec45904d0a50d250b.bin", "b304e5fe38432aee0c63.bin", "e407ec38b1dd73862528.bin"]}};
+const config={"args": ["--rendering-method", "gl_compatibility"], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 15371612, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4}, datos={"index.wasm": {"sha256": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0", "bytes": 9536195, "partes": ["ffe2ffcc6243074e96c8.bin", "24293bbb54b871f9d3f7.bin", "971515c1180a224dae51.bin"]}, "index.pck": {"sha256": "0600fdca1295757f3f889180e1ef53725541f53b2041c11cb18613649a2cbe01", "bytes": 15073254, "partes": ["2f3bc54644f8c3cdd4b2.bin", "280ec45904d0a50d250b.bin", "b304e5fe38432aee0c63.bin", "afb98f9f4de15f8f66f9.bin"]}};
 const carga=document.getElementById('carga'), estado=document.getElementById('estado');
 const barra=document.getElementById('barra'), canvas=document.getElementById('canvas');
 const volver=document.getElementById('volver');
