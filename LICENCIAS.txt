@@ -2,6 +2,7 @@ LA MISIÓN   /   THE GAME
 Fondo y título del menú ilustrados para La Misión con la herramienta de generación de imágenes de ChatGPT. Iconos originales del proyecto.
 Arquitectura, animación, efectos y música del proyecto. Personajes ficticios. Se usan fuentes del sistema cuando están disponibles.
 Parkour de JVNS, cofre, poderes y efectos visuales originales de La Misión.
+Papa caliente, ilustración vectorial y efectos del minijuego originales de La Misión.
 Cielo, ambiente nocturno, lluvia y su sonido generados en el juego con código propio.
 Personajes adaptados de MakeHuman Community, malla, objetivos de forma, pesos, ropa, ojos, pelo y texturas del paquete de sistema. CC0 1.0 Universal.
 Data Collection AB, Joel Palmius, Jonas Hauquier y colaboradores. https://www.makehumancommunity.org/mpfb/faq/build_other_chargen.html
